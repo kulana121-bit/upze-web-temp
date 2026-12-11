@@ -277,17 +277,20 @@ const JioSaavn = {
 
   mapSong(s) {
     if (!s || !s.id) return null;
+    // Two shapes: full song (/api/search/songs: name, artists{primary[]}, album{name}, duration)
+    // and abbreviated global search (/api/search: title, primaryArtists/singers, album string, no duration).
     const artists = s.artists || {};
     const primary = (artists.primary || []).map((a) => a.name).filter(Boolean);
     const featured = (artists.featured || []).map((a) => a.name).filter(Boolean);
     const names = [...primary, ...featured];
-    const album = s.album && s.album.name ? s.album.name : '';
+    const album = typeof s.album === 'string' ? s.album : s.album && s.album.name ? s.album.name : '';
+    const descArtists = s.description && s.description.includes('·') ? s.description.split('·').slice(1).join('·').trim() : '';
     return {
       id: 'js:' + s.id,
       source: 'jiosaavn',
       nativeId: s.id,
-      title: decodeHtml(s.name || ''),
-      artist: decodeHtml(names.join(', ') || (s.subtitle || '')),
+      title: decodeHtml(s.name || s.title || ''),
+      artist: decodeHtml(names.join(', ') || s.primaryArtists || s.singers || descArtists || s.subtitle || ''),
       album: decodeHtml(album),
       durationMs: (Number(s.duration) || 0) * 1000,
       art: this.bestImage(s.image),
@@ -321,10 +324,18 @@ const JioSaavn = {
   },
 
   async searchAll(q) {
-    const data = this.unwrap(
-      await this.withBase((base) => Net.json(`${base}/api/search?query=${encodeURIComponent(q)}`))
-    );
-    const songs = ((data.songs && data.songs.results) || []).map((s) => this.mapSong(s)).filter(Boolean);
+    // Global /api/search songs are abbreviated (no duration/downloadUrl, only ~3);
+    // fetch full songs in parallel and prefer them, global only for albums/artists/playlists.
+    const [globalRes, fullRes] = await Promise.allSettled([
+      this.withBase((base) => Net.json(`${base}/api/search?query=${encodeURIComponent(q)}`)).then((d) => this.unwrap(d)),
+      this.search(q, 25),
+    ]);
+    if (globalRes.status === 'rejected' && fullRes.status === 'rejected') throw globalRes.reason;
+    const data = globalRes.status === 'fulfilled' ? globalRes.value : {};
+    let songs = fullRes.status === 'fulfilled' ? fullRes.value : [];
+    if (!songs.length) songs = ((data.songs && data.songs.results) || []).map((s) => this.mapSong(s)).filter(Boolean);
+    const seenIds = new Set();
+    songs = songs.filter((t) => t.title && !seenIds.has(t.id) && seenIds.add(t.id));
     const items = [
       ...((data.albums && data.albums.results) || []).map((a) => this.mapItem(a, 'album')),
       ...((data.playlists && data.playlists.results) || []).map((p) => this.mapItem(p, 'playlist')),
@@ -706,7 +717,7 @@ const Health = {
     if (State.settings.sources.youtube) {
       jobs.push(
         (async () => {
-          for (const base of Invidious.instances()) {
+          for (const base of Invidious.instances().slice(0, 3)) {
             try {
               await Net.json(`${base.replace(/\/+$/, '')}/api/v1/search?q=lofi&type=video`, { timeout: 7000, ttl: 30000 });
               ok.youtube = true;
