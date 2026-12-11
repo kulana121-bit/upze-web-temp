@@ -1,7 +1,7 @@
 /* UpZe service worker — caches the app shell so the player opens instantly and
    works offline (your downloaded songs live in IndexedDB, not here). */
 
-const VERSION = 'upze-v2.0.1';
+const VERSION = 'upze-v2.0.2';
 const SHELL = [
   './',
   'index.html',
