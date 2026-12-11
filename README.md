@@ -6,7 +6,9 @@ same idea, in the browser: no ads, no account, no telemetry.
 
 ## What works
 
-- **Streaming** — JioSaavn catalogue (up to 320 kbps AAC), Audius,
+- **Streaming** — JioSaavn catalogue (up to 320 kbps AAC), YouTube songs
+  via Invidious with Piped fallback (search, trending, suggestions,
+  related, streams), Audius,
   Internet Archive, live radio (Radio Browser), hearthis.at, iTunes
   previews, Jamendo (with your free client_id), your own
   Subsonic/Navidrome or Jellyfin server, and your own audio files

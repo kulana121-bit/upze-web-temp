@@ -92,18 +92,147 @@ function pickQuality(urls){
   for(const u of urls)if(u.q<=want)best=u;
   return best.url;
 }
+/* ---------- YouTube: Invidious first, Piped fallback ----------
+   Healthy path is unchanged (Invidious yt.chocolatemoo53.com). If it fails
+   or times out (~6s), fall back to the two verified Piped instances, in
+   order. A working fallback backend is cached for 5 minutes so a dead
+   Invidious isn't re-waited on every call; after that Invidious is retried
+   first again. Piped /streams sometimes 500s (bot check) or returns no
+   audioStreams — then its progressive (muxed) videoStream plays in the
+   plain audio element. */
+/* yt-fallback:start */
+const YT_BACKENDS=[
+  {kind:"invidious",base:"https://yt.chocolatemoo53.com"},
+  {kind:"piped",base:"https://pipedapi.ducks.party"},
+  {kind:"piped",base:"https://api.piped.private.coffee"}];
+const YT_TIMEOUT=6000,YT_CACHE_MS=5*60*1000;
+let ytCache={index:0,until:0};
+const ytRelatedCache=new Map();
+async function fetchJsonTimeout(url,ms){
+  const ctl=typeof AbortController!=="undefined"?new AbortController():null;
+  const timer=ctl?setTimeout(()=>ctl.abort(),ms||YT_TIMEOUT):null;
+  try{const r=await fetch(url,ctl?{signal:ctl.signal}:undefined);
+    if(!r.ok)throw new Error(r.status+" "+url);return await r.json()}
+  finally{if(timer)clearTimeout(timer)}
+}
+function ytOrder(){
+  const all=YT_BACKENDS.map((b,i)=>({b,i}));
+  if(ytCache.index>0&&Date.now()<ytCache.until)
+    return[all[ytCache.index],...all.filter(x=>x.i>0&&x.i!==ytCache.index),all[0]];
+  return all;
+}
+async function ytTry(fn,valid){
+  const ok=valid||(v=>v!=null&&!(Array.isArray(v)&&!v.length));
+  let last;
+  for(const{b,i}of ytOrder()){
+    try{const v=await fn(b);
+      if(!ok(v))throw new Error("empty result from "+b.base);
+      ytCache=i>0?{index:i,until:Date.now()+YT_CACHE_MS}:{index:0,until:0};
+      return v;
+    }catch(e){last=e}
+  }
+  throw last||new Error("YouTube unavailable");
+}
+const ytSongLike=d=>d>40&&d<1200;
+function invidiousTrack(x){
+  return{id:x.videoId,title:decodeHtml(x.title),artist:decodeHtml(x.author||"YouTube"),
+    album:"YouTube",art:"https://i.ytimg.com/vi/"+x.videoId+"/hqdefault.jpg",dur:x.lengthSeconds||0,
+    source:"YouTube",ytId:x.videoId,cors:false};
+}
+function pipedId(url){const m=String(url||"").match(/[?&]v=([\w-]{6,})/);return m?m[1]:""}
+function pipedTrack(x){
+  const id=pipedId(x&&x.url);if(!id)return null;
+  return{id,title:decodeHtml(x.title),artist:decodeHtml(x.uploaderName||x.uploader||"YouTube"),
+    album:"YouTube",art:"https://i.ytimg.com/vi/"+id+"/hqdefault.jpg",dur:x.duration||0,
+    source:"YouTube",ytId:id,cors:false};
+}
+const pipedTracks=items=>(items||[]).map(pipedTrack).filter(t=>t&&ytSongLike(t.dur));
+async function ytSearch(q){
+  try{return await ytTry(async b=>{
+    if(b.kind==="invidious"){
+      const d=await fetchJsonTimeout(b.base+"/api/v1/search?q="+encodeURIComponent(q+" song")+"&type=video");
+      return(Array.isArray(d)?d:[]).filter(x=>x.videoId&&ytSongLike(x.lengthSeconds)).slice(0,15).map(invidiousTrack);
+    }
+    const d=await fetchJsonTimeout(b.base+"/search?q="+encodeURIComponent(q+" song")+"&filter=videos");
+    return pipedTracks(d.items).slice(0,15);
+  })}catch(e){return[]}
+}
+async function ytTrending(){
+  try{return await ytTry(async b=>{
+    if(b.kind==="invidious"){
+      // Verified 2026-12-11: /trending?region=IN&type=music ignores the music
+      // type and returns live streams (lengthSeconds 0) — same junk as Piped
+      // /trending. Keep song-like items, else top up from a music search on
+      // the same backend (also avoids caching a fallback backend needlessly).
+      let t=[];
+      try{const d=await fetchJsonTimeout(b.base+"/api/v1/trending?region=IN&type=music");
+        t=(Array.isArray(d)?d:[]).filter(x=>x.videoId&&ytSongLike(x.lengthSeconds)).map(invidiousTrack)}catch(e){}
+      if(t.length>=3)return t.slice(0,15);
+      const d=await fetchJsonTimeout(b.base+"/api/v1/search?q="+encodeURIComponent("trending hindi songs")+"&type=video");
+      return(Array.isArray(d)?d:[]).filter(x=>x.videoId&&ytSongLike(x.lengthSeconds)).slice(0,15).map(invidiousTrack);
+    }
+    let t=[];
+    try{const d=await fetchJsonTimeout(b.base+"/trending?region=IN");
+      t=pipedTracks(Array.isArray(d)?d:d.items)}catch(e){}
+    if(t.length>=3)return t.slice(0,15);
+    const d=await fetchJsonTimeout(b.base+"/search?q="+encodeURIComponent("trending hindi songs")+"&filter=videos");
+    return pipedTracks(d.items).slice(0,15);
+  })}catch(e){return[]}
+}
+async function ytSuggestions(q){
+  try{return await ytTry(async b=>{
+    if(b.kind==="invidious"){
+      const d=await fetchJsonTimeout(b.base+"/api/v1/search/suggestions?q="+encodeURIComponent(q));
+      return(d.suggestions||[]).filter(s=>typeof s==="string").slice(0,8);
+    }
+    const d=await fetchJsonTimeout(b.base+"/suggestions?query="+encodeURIComponent(q));
+    return(Array.isArray(d)?d:[]).filter(s=>typeof s==="string").slice(0,8);
+  })}catch(e){return[]}
+}
+function pipedPickStream(d){
+  const audio=(d.audioStreams||[]).filter(a=>a.url)
+    .sort((x,y)=>(+y.bitrate||0)-(+x.bitrate||0));
+  // Prefer m4a/mp4 audio (plays everywhere, incl. Safari) over higher-bitrate
+  // opus/webm — same call as the Invidious itag-140 preference below.
+  const mp4=audio.find(a=>/mp4|m4a/i.test((a.mimeType||"")+" "+(a.quality||"")));
+  if(mp4||audio[0])return(mp4||audio[0]).url;
+  // No audio-only stream: progressive (muxed audio+video) plays in <audio>.
+  // Skip non-numeric qualities (e.g. "LBRY"); prefer the best up to 720p.
+  const prog=(d.videoStreams||[]).filter(v=>v.url&&!v.videoOnly&&/^\d+p/.test(v.quality||""))
+    .sort((x,y)=>parseInt(x.quality)-parseInt(y.quality));
+  const pick=[...prog].reverse().find(v=>parseInt(v.quality)<=720)||prog[0];
+  return pick?pick.url:"";
+}
+async function ytStreamUrl(id){
+  // A backend that only yields related (no playable stream) must not stop
+  // the fallback chain, so require a URL here specifically.
+  const v=await ytTry(b=>ytVideoFrom(b,id),v=>!!(v&&v.url));
+  if(v.related.length)ytRelatedCache.set(id,v.related);
+  return v.url;
+}
+async function ytVideoFrom(b,id){
+  if(b.kind==="invidious"){
+    const d=await fetchJsonTimeout(b.base+"/api/v1/videos/"+encodeURIComponent(id));
+    const audio=(d.adaptiveFormats||[]).filter(f=>String(f.type).startsWith("audio")&&f.url)
+      .sort((x,y)=>(+y.bitrate||0)-(+x.bitrate||0));
+    const pick=audio.find(f=>String(f.itag)==="140")||audio[0];
+    const related=(d.recommendedVideos||[]).filter(x=>x.videoId&&ytSongLike(x.lengthSeconds))
+      .slice(0,10).map(invidiousTrack);
+    return{url:pick?pick.url:"",related};
+  }
+  const d=await fetchJsonTimeout(b.base+"/streams/"+encodeURIComponent(id));
+  return{url:pipedPickStream(d),related:pipedTracks(d.relatedStreams).slice(0,10)};
+}
+async function ytRelated(id){
+  if(ytRelatedCache.has(id))return ytRelatedCache.get(id);
+  try{const v=await ytTry(b=>ytVideoFrom(b,id),v=>!!(v&&v.related.length));
+    ytRelatedCache.set(id,v.related);return v.related;
+  }catch(e){return[]}
+}
+/* yt-fallback:end */
 const Sources={
   async saavn(q){const d=await saavn("/search/songs?query="+encodeURIComponent(q)+"&limit=20");return(d.results||[]).map(saavnTrack)},
-  async youtube(q){
-    for(const base of YT_INSTANCES){
-      try{const d=await fetchJson(base+"/api/v1/search?q="+encodeURIComponent(q+" song")+"&type=video");
-        const v=(Array.isArray(d)?d:[]).filter(x=>x.videoId&&x.lengthSeconds>40&&x.lengthSeconds<1200);
-        if(v.length)return v.slice(0,15).map(x=>({id:x.videoId,title:decodeHtml(x.title),artist:decodeHtml(x.author||"YouTube"),
-          album:"YouTube",art:"https://i.ytimg.com/vi/"+x.videoId+"/hqdefault.jpg",dur:x.lengthSeconds||0,
-          source:"YouTube",ytId:x.videoId,cors:false}));
-      }catch(e){}
-    }
-    return[]},
+  async youtube(q){return ytSearch(q)},
   async audius(q){const d=await fetchJson("https://api.audius.co/v1/tracks/search?query="+encodeURIComponent(q)+"&app_name=UpZeWeb");
     return(d.data||[]).map(t=>({id:t.id,title:t.title,artist:t.user?.name||"Audius",album:t.genre||"",art:t.artwork?.["480x480"]||t.artwork?.["150x150"]||"",dur:t.duration||0,source:"Audius",url:"https://api.audius.co/v1/tracks/"+t.id+"/stream?app_name=UpZeWeb",cors:true}))},
   async archive(q){const u="https://archive.org/advancedsearch.php?q="+encodeURIComponent("("+q+") AND mediatype:audio")+"&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=downloads&rows=15&sort[]=downloads+desc&output=json";
@@ -125,20 +254,12 @@ const Sources={
     const base=c.url.replace(/\/$/,"");const d=await fetchJson(base+"/Items?searchTerm="+encodeURIComponent(q)+"&IncludeItemTypes=Audio&Recursive=true&Limit=15&api_key="+encodeURIComponent(c.apiKey));
     return(d.Items||[]).map(s=>({id:s.Id,title:s.Name,artist:(s.Artists||[]).join(", "),album:s.Album||"",art:base+"/Items/"+s.Id+"/Images/Primary?api_key="+encodeURIComponent(c.apiKey),dur:Math.round((s.RunTimeTicks||0)/1e7),source:"Jellyfin",url:base+"/Audio/"+s.Id+"/stream?static=true&api_key="+encodeURIComponent(c.apiKey),cors:false}))}
 };
-const YT_INSTANCES=["https://yt.chocolatemoo53.com"];
 const SOURCE_LABEL={saavn:"JioSaavn",youtube:"YouTube",audius:"Audius",archive:"Internet Archive",radio:"Live Radio",hearthis:"hearthis.at",itunes:"iTunes Preview",jamendo:"Jamendo"};
 async function resolveTrack(t){
   if(t.url)return t;
   if(t.ytId){
-    for(let attempt=0;attempt<3;attempt++)for(const base of YT_INSTANCES){
-      try{const d=await fetchJson(base+"/api/v1/videos/"+t.ytId);
-        const audio=(d.adaptiveFormats||[]).filter(f=>String(f.type).startsWith("audio")&&f.url)
-          .sort((a,b)=>(+b.bitrate||0)-(+a.bitrate||0));
-        const pick=audio.find(f=>String(f.itag)==="140")||audio[0];
-        if(pick){t.url=pick.url;return t}
-      }catch(e){}
-    }
-    throw new Error("YouTube stream unavailable right now — try JioSaavn");
+    try{t.url=await ytStreamUrl(t.ytId);return t}
+    catch(e){throw new Error("YouTube stream unavailable right now — try JioSaavn")}
   }
   if(t.archiveId){
     const d=await fetchJson("https://archive.org/metadata/"+t.archiveId);
@@ -279,6 +400,10 @@ function recordPlay(t){
   if(S.plays.length>5000)S.plays=S.plays.slice(-5000);
 }
 async function relatedTracks(t){
+  if(t.ytId){
+    const rel=(await ytRelated(t.ytId)).filter(x=>trackKey(x)!==trackKey(t));
+    if(rel.length)return rel.slice(0,10);
+  }
   try{
     const artist=(t.artist||"").split(",")[0].trim();
     if(!artist)return[];
@@ -466,7 +591,7 @@ function renderHome(){
       <button class="icon-btn" id="homeTune" aria-label="Customize">${ic("tune")}</button></div>
     <div class="deck" id="homeDeck">${skel(1)}</div>
     <div class="chips">${MOODS.slice(0,8).map(m=>`<button class="chip" data-mood="${esc(m[1])}">${m[0]}</button>`).join("")}</div>
-    <div id="homeRepeat"></div><div id="homeQuick"></div><div id="homeTrending"></div><div id="homeNew"></div><div id="homeRadio"></div>`;
+    <div id="homeRepeat"></div><div id="homeQuick"></div><div id="homeTrending"></div><div id="homeYt"></div><div id="homeNew"></div><div id="homeRadio"></div>`;
   $("#homeTune").onclick=()=>go("settings");
   view.querySelectorAll("[data-mood]").forEach(b=>b.onclick=()=>go("search",{q:b.dataset.mood}));
   // Bento deck: recent songs, else trending — big artwork cards like the Android FocusBentoHero
@@ -491,6 +616,7 @@ function renderHome(){
   shelfSection($("#homeTrending"),"Trending in India","What India is playing",async()=>{
     try{const d=await saavn("/playlists?id=47599074&limit=20");const t=(d.songs||[]).map(saavnTrack);if(t.length)return t}catch(e){}
     return Sources.saavn("top hindi songs")});
+  if(set.sources.youtube)shelfSection($("#homeYt"),"Trending on YouTube","Music trending in India",()=>ytTrending());
   shelfSection($("#homeNew"),"New releases","Latest releases and hits",()=>Sources.saavn("new hindi songs"));
   shelfSection($("#homeRadio"),"Live radio","Stations from Radio Browser",()=>Sources.radio("hindi"));
 }
@@ -512,6 +638,7 @@ function renderSearch(){
   view.innerHTML=`<h1>Search</h1>
     <form class="searchbar" id="searchForm"><input id="searchInput" placeholder="Songs, artists, albums, radio…" value="${esc(q)}" autocomplete="off">
     <button type="button" id="voiceBtn" title="Voice search">${ic("mic")}</button><button type="submit" title="Search">${ic("search")}</button></form>
+    <div class="chips" id="searchSuggest"></div>
     <div class="chips" id="srcChips">
       <button class="chip active" data-src="all">All sources</button>
       ${set.sourceOrder.filter(k=>set.sources[k]).map(k=>`<button class="chip" data-src="${k}">${SOURCE_LABEL[k]}</button>`).join("")}
@@ -519,7 +646,20 @@ function renderSearch(){
     <div id="searchBody">${q?skel(6):searchHomeHtml()}</div>`;
   const input=$("#searchInput");
   $("#searchForm").onsubmit=e=>{e.preventDefault();doSearch(input.value.trim(),"all")};
-  let deb;input.oninput=()=>{clearTimeout(deb);deb=setTimeout(()=>{if(input.value.trim().length>1)doSearch(input.value.trim(),viewState.src||"all")},550)};
+  let deb,sugDeb,sugSeq=0;
+  input.oninput=()=>{
+    const q=input.value.trim();
+    clearTimeout(deb);deb=setTimeout(()=>{if(q.length>1)doSearch(q,viewState.src||"all")},550);
+    clearTimeout(sugDeb);sugDeb=setTimeout(async()=>{
+      const box=$("#searchSuggest");if(!box)return;
+      if(q.length<2||!set.sources.youtube){box.innerHTML="";return}
+      const seq=++sugSeq,list=await ytSuggestions(q);
+      if(seq!==sugSeq||input.value.trim()!==q)return;
+      const b2=$("#searchSuggest");if(!b2)return;
+      b2.innerHTML=list.slice(0,6).map(s=>`<button class="chip" data-sug="${esc(s)}">${esc(s)}</button>`).join("");
+      b2.querySelectorAll("[data-sug]").forEach(c=>c.onclick=()=>{input.value=c.dataset.sug;b2.innerHTML="";doSearch(c.dataset.sug,viewState.src||"all")});
+    },350);
+  };
   $("#voiceBtn").onclick=()=>{
     const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!SR){toast("Voice search isn't supported in this browser");return}
@@ -774,7 +914,7 @@ function renderSettings(){
   </div>
   <h2>Sound engine</h2>${eqHtml()}
   <h2>Sources</h2><div class="set-group" id="sourceRows">
-    ${set.sourceOrder.map((k,i)=>`<div class="set-row"><div><strong>${SOURCE_LABEL[k]}</strong><small>${k==="saavn"?"Full catalogue, up to 320 kbps":k==="youtube"?"Songs via Invidious — EQ/download not available on YT streams":k==="itunes"?"30-second previews only":k==="jamendo"?"Needs your free client_id below":"Official / open catalogue"}</small></div>
+    ${set.sourceOrder.map((k,i)=>`<div class="set-row"><div><strong>${SOURCE_LABEL[k]}</strong><small>${k==="saavn"?"Full catalogue, up to 320 kbps":k==="youtube"?"Songs via Invidious (Piped fallback) — EQ/download not available on YT streams":k==="itunes"?"30-second previews only":k==="jamendo"?"Needs your free client_id below":"Official / open catalogue"}</small></div>
       <span style="display:flex;gap:6px;align-items:center">
       <button class="icon-btn" data-src-up="${i}" aria-label="Move up">↑</button>
       <button class="switch ${set.sources[k]?"on":""}" data-src-toggle="${k}" aria-label="${SOURCE_LABEL[k]}"></button></span></div>`).join("")}
