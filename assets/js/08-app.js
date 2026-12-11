@@ -1495,9 +1495,17 @@ async function boot() {
   // Offline app shell. Only over http(s): file:// cannot register a worker.
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').catch(() => {
+      navigator.serviceWorker.register('sw.js').then((reg) => reg.update()).catch(() => {
         /* private mode or blocked storage: the app still works */
       });
+    });
+    // New deploy took control: reload once to pick up fresh assets.
+    let swReloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (swReloaded || sessionStorage.getItem('upze-sw-reloaded')) return;
+      swReloaded = true;
+      sessionStorage.setItem('upze-sw-reloaded', '1');
+      location.reload();
     });
   }
 
