@@ -19,7 +19,7 @@ const LS="upze-web-v1";
 const defaults={
   liked:[],playlists:[],history:[],plays:[],searchHistory:[],
   queues:[{id:"q1",name:"Up next",tracks:[],index:-1}],activeQueue:"q1",
-  settings:{theme:"dark",accent:"#ffb3c1",preset:"",corner:1,textScale:1,density:1,
+  settings:{theme:"dark",accent:"#b9c3ff",preset:"",corner:1,textScale:1,density:1,
     quality:320,crossfade:0,autoplay:true,shuffle:false,repeat:0,speed:1,volume:.9,
     artShape:"square",motionLyrics:false,lyricOffset:0,reduceMotion:false,
     eqOn:true,eqBands:[0,0,0,0,0,0,0,0,0,0],preamp:0,bass:0,widener:0,spatial:0,limiter:true,eqPreset:"Flat",
@@ -35,6 +35,7 @@ if(!S.queues?.length)S.queues=structuredClone(defaults.queues);
 let saveTimer;
 function save(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}},150)}
 const set=S.settings;
+if(set.accent==="#ffb3c1")set.accent="#b9c3ff"; // old web default -> Android Ms.Accent
 const queue=()=>S.queues.find(q=>q.id===S.activeQueue)||S.queues[0];
 const trackKey=t=>t.source+":"+t.id;
 const isLiked=t=>S.liked.some(x=>trackKey(x)===trackKey(t));
@@ -45,26 +46,27 @@ const PRESETS={
   Paper:{bg:"#faf6ef",bg2:"#f3ecdf",surface:"#fffdf8",surface2:"#efe6d6",card:"#fffdf8",text:"#241d16",muted:"#7a6c5c",accent:"#b3541e",accent2:"#d97742",onAccent:"#fff"},
   Nord:{bg:"#2e3440",bg2:"#242933",surface:"#3b4252",surface2:"#434c5e",card:"#353c4a",text:"#eceff4",muted:"#a9b4c6",accent:"#88c0d0",accent2:"#5e81ac",onAccent:"#1c2129"},
   Vaporwave:{bg:"#1a0533",bg2:"#24074a",surface:"#2b0a52",surface2:"#3a1170",card:"#27094c",text:"#ffe6f7",muted:"#c9a0dc",accent:"#ff71ce",accent2:"#01cdfe",onAccent:"#2b0530"},
-  AMOLED:{bg:"#000000",bg2:"#000000",surface:"#0d0d0f",surface2:"#1a1a1e",card:"#0a0a0c",text:"#ffffff",muted:"#9a9aa3",accent:"#ffb3c1",accent2:"#ff5358",onAccent:"#2a0a12"},
+  AMOLED:{bg:"#000000",bg2:"#000000",surface:"#0d0d0f",surface2:"#1a1a1e",card:"#0a0a0c",text:"#ffffff",muted:"#9a9aa3",accent:"#b9c3ff",accent2:"#b9c3ff",onAccent:"#111a4a"},
   Solar:{bg:"#fdf6e3",bg2:"#f7ecd0",surface:"#fffaf0",surface2:"#f0e2c4",card:"#fffaf0",text:"#3a2f1d",muted:"#8a7a5c",accent:"#cb4b16",accent2:"#e08a2e",onAccent:"#fff"},
   Monochrome:{bg:"#101010",bg2:"#161616",surface:"#1c1c1c",surface2:"#2a2a2a",card:"#181818",text:"#f2f2f2",muted:"#a8a8a8",accent:"#ffffff",accent2:"#888888",onAccent:"#111"},
   Terminal:{bg:"#031207",bg2:"#04180a",surface:"#07240f",surface2:"#0b3317",card:"#06200d",text:"#c8ffd4",muted:"#6fae7e",accent:"#33ff66",accent2:"#00cc44",onAccent:"#031207"}
 };
-const ACCENTS=["#ffb3c1","#ff5358","#7cc7ff","#8affc1","#ffd479","#c4a7ff","#ff9e6e","#6ee7e0","#f6f6f6","#ff71ce","#a3e635","#facc15"];
+const ACCENTS=["#b9c3ff","#a8d8ff","#a7e8c5","#ffe1a8","#d3b8ff","#ffc4a3","#a3ecec","#f1f1f4","#ffb3c1","#c5e8a3","#fde68a","#fca5a5"];
 function applyTheme(){
   const r=document.documentElement.style;
   let v={};
   if(set.preset&&PRESETS[set.preset])v={...PRESETS[set.preset]};
-  else if(set.theme==="light")v={bg:"#fdf7f8",bg2:"#f9e9ec",surface:"#ffffff",surface2:"#f6e3e8",card:"#ffffff",text:"#2a1218",muted:"#8a6570",accent2:"#ff5358",onAccent:"#2a0a12"};
-  else if(set.theme==="black")v={bg:"#000",bg2:"#050505",surface:"#111113",surface2:"#1d1d20",card:"#0c0c0e",text:"#fff",muted:"#a3a3ab",accent2:"#ff5358",onAccent:"#2a0a12"};
+  else if(set.theme==="light")v={bg:"#f8f8fa",bg2:"#f8f8fa",surface:"#f1f1f4",surface2:"#e9e9ee",card:"#ffffff",text:"#16161a",muted:"#4a4a54",accent:"#3f4fb8",accent2:"#3f4fb8",onAccent:"#ffffff"};
+  else if(set.theme==="black")v={bg:"#000000",bg2:"#000000",surface:"#0b0b0d",surface2:"#141417",card:"#0b0b0d",text:"#f1f1f4",muted:"#adadb6",accent2:"#b9c3ff",onAccent:"#111a4a"};
   else if(set.theme==="mono")v={...PRESETS.Monochrome};
-  else v={bg:"#12060d",bg2:"#1b0b16",surface:"#211019",surface2:"#2b1722",card:"#1e0f19",text:"#fff5f7",muted:"#c9a7b4",accent2:"#ff5358",onAccent:"#2a0a12"};
+  else v={bg:"#0f0f12",bg2:"#0f0f12",surface:"#16161a",surface2:"#1d1d22",card:"#16161a",text:"#f1f1f4",muted:"#adadb6",accent2:"#b9c3ff",onAccent:"#111a4a"};
   if(!set.preset)v.accent=set.accent;
   const map={bg:"--bg",bg2:"--bg2",surface:"--surface",surface2:"--surface2",card:"--card",text:"--text",muted:"--muted",accent:"--accent",accent2:"--accent2",onAccent:"--on-accent"};
   for(const k in map)if(v[k])r.setProperty(map[k],v[k]);
-  r.setProperty("--border","color-mix(in srgb,"+(v.accent||"#ffb3c1")+" 22%, transparent)");
+  r.setProperty("--border",set.theme==="light"&&!set.preset?"rgba(0,0,0,.08)":"rgba(255,255,255,.08)");
+  r.setProperty("--surface3",v.surface3||v.surface2);
   r.setProperty("--corner",set.corner);r.setProperty("--textscale",set.textScale);r.setProperty("--density",set.density);
-  document.querySelector('meta[name=theme-color]').content=v.bg||"#12060d";
+  document.querySelector('meta[name=theme-color]').content=v.bg||"#0f0f12";
 }
 
 /* ---------- sources ---------- */
@@ -309,7 +311,8 @@ function paintProgress(){
 /* ---------- UI helpers ---------- */
 let currentTab="home",viewState={};
 const view=$("#view");
-const FALLBACK_ART="icon.svg";
+const FALLBACK_ART="icon.png";
+const ic=n=>`<svg class="ic"><use href="#i-${n}"/></svg>`;
 function rowHtml(t,i,listId){
   const playing=cur&&trackKey(cur)===trackKey(t);
   return `<div class="row ${playing?"playing":""}" data-row="${listId}:${i}">
@@ -320,7 +323,7 @@ function rowHtml(t,i,listId){
     </button>
     <span class="src">${esc(t.source)}</span>
     <span class="dur">${t.live?"LIVE":t.dur?fmt(t.dur):""}</span>
-    <button class="dots" data-menu="${listId}:${i}" aria-label="Options">•••</button>
+    <button class="dots" data-menu="${listId}:${i}" aria-label="Options">${ic("more")}</button>
   </div>`;
 }
 function cardHtml(t,i,listId){
@@ -340,14 +343,14 @@ document.addEventListener("click",e=>{
 });
 function trackMenu(t){
   openSheet(`<h2>${esc(t.title)}</h2><p class="sub">${esc(t.artist)} · ${esc(t.source)}</p>
-    <button class="sheet-item" data-act="play">▶ Play</button>
-    <button class="sheet-item" data-act="next">⏭ Play next</button>
-    <button class="sheet-item" data-act="queue">＋ Add to queue</button>
-    <button class="sheet-item" data-act="like">${isLiked(t)?"♥ Remove from Liked":"♡ Add to Liked"}</button>
-    <button class="sheet-item" data-act="playlist">𝄜 Add to playlist…</button>
-    <button class="sheet-item" data-act="download">⬇ Download for offline</button>
-    <button class="sheet-item" data-act="related">◎ More like this</button>
-    <button class="sheet-item" data-act="share">↗ Share</button>`);
+    <button class="sheet-item" data-act="play">Play</button>
+    <button class="sheet-item" data-act="next">Play next</button>
+    <button class="sheet-item" data-act="queue">Add to queue</button>
+    <button class="sheet-item" data-act="like">${isLiked(t)?"Remove from Liked":"Add to Liked"}</button>
+    <button class="sheet-item" data-act="playlist">Add to playlist…</button>
+    <button class="sheet-item" data-act="download">Download for offline</button>
+    <button class="sheet-item" data-act="related">More like this</button>
+    <button class="sheet-item" data-act="share">Share</button>`);
   $("#sheetCard").onclick=async e=>{
     const b=e.target.closest("[data-act]");if(!b)return;const act=b.dataset.act;closeSheet();
     const q=queue();
@@ -363,13 +366,13 @@ function trackMenu(t){
 }
 function toggleLike(t){
   if(isLiked(t)){S.liked=S.liked.filter(x=>trackKey(x)!==trackKey(t));toast("Removed from Liked")}
-  else{S.liked.unshift({...t});toast("Added to Liked ♥")}
+  else{S.liked.unshift({...t});toast("Added to Liked")}
   save();syncPlayUI();if(currentTab==="library")render();
 }
 function addToPlaylistSheet(t){
   openSheet(`<h2>Add to playlist</h2>
-    ${S.playlists.map((p,i)=>`<button class="sheet-item" data-pl="${i}">𝄜 ${esc(p.name)} <small style="color:var(--muted)">${p.tracks.length} songs</small></button>`).join("")||'<p class="sub">No playlists yet.</p>'}
-    <button class="sheet-item" data-pl="new">＋ New playlist</button>`);
+    ${S.playlists.map((p,i)=>`<button class="sheet-item" data-pl="${i}">${esc(p.name)} <small style="color:var(--muted)">${p.tracks.length} songs</small></button>`).join("")||'<p class="sub">No playlists yet.</p>'}
+    <button class="sheet-item" data-pl="new">New playlist</button>`);
   $("#sheetCard").onclick=e=>{
     const b=e.target.closest("[data-pl]");if(!b)return;
     if(b.dataset.pl==="new"){const name=prompt("Playlist name");if(!name)return;S.playlists.push({id:uid(),name,tracks:[{...t}]})}
@@ -403,7 +406,7 @@ async function downloadTrack(t){
     await new Promise((res,rej)=>{const tx=db.transaction("downloads","readwrite");
       tx.objectStore("downloads").put({key:trackKey(t),track:{...t,url:""},blob,at:Date.now()});
       tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});
-    toast("Downloaded for offline ⬇");
+    toast("Downloaded for offline");
   }catch(e){toast("Download failed — this source blocks browser downloads")}
 }
 async function downloadedTracks(){
@@ -413,7 +416,8 @@ async function downloadedTracks(){
 
 /* ---------- views ---------- */
 function go(tab,arg={}){currentTab=tab;viewState=arg;
-  $$(".dock-btn").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab||(tab==="search"&&b.dataset.tab==="home")));
+  $$(".dock-btn").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+  $("#dockSearch").classList.toggle("active",tab==="search");
   render();window.scrollTo({top:0});
 }
 function render(){
@@ -427,43 +431,49 @@ const MOODS=[["Focus","lofi focus beats","#7c3aed"],["Chill","chill hindi songs"
 async function shelfSection(el,title,sub,loader){
   el.innerHTML=`<h2>${esc(title)}</h2><p class="sub">${esc(sub)}</p><div class="shelf">${skel(3)}</div>`;
   try{const tracks=await loader();const id=registerList(uid(),tracks);
-    el.querySelector(".shelf").innerHTML=tracks.length?tracks.map((t,i)=>cardHtml(t,i,id)).join(""):empty("𝄜","Nothing here right now");
+    el.querySelector(".shelf").innerHTML=tracks.length?tracks.map((t,i)=>cardHtml(t,i,id)).join(""):empty("♪","Nothing here right now");
   }catch(e){el.querySelector(".shelf").innerHTML=empty("⚠","Couldn't load — check connection")}
 }
 function renderHome(){
   const h=new Date().getHours();
   const greet=h<12?"Good morning":h<17?"Good afternoon":"Good evening";
-  const last=S.history[0];
+  const ctx=cur?("Now playing · "+cur.title):S.history[0]?("Jump back in · "+S.history[0].title):"Your music, no ads, no account";
   view.innerHTML=`
-    <p class="eyebrow">UpZe</p><h1>${greet}</h1>
-    <section class="hero">
-      ${last?.art?`<img class="hero-art" src="${esc(last.art)}" alt="">`:""}
-      <div class="hero-body"><p class="eyebrow" style="color:#f3d7de">${last?"Continue listening":"Start listening"}</p>
-      <h1>${esc(last?last.title:"Trending in India")}</h1><p>${esc(last?last.artist:"Fresh hits, no ads, no account")}</p>
-      <button class="btn" id="heroPlay">▶ Play</button>
-      <button class="btn secondary" id="heroShuffle">⇄ Shuffle</button></div>
-    </section>
+    <div class="home-head"><div><h1>${greet}</h1><p class="ctx">${esc(ctx)}</p></div>
+      <button class="icon-btn" id="homeTune" aria-label="Customize">${ic("tune")}</button></div>
+    <div class="deck" id="homeDeck">${skel(1)}</div>
     <div class="chips">${MOODS.slice(0,8).map(m=>`<button class="chip" data-mood="${esc(m[1])}">${m[0]}</button>`).join("")}</div>
-    <div id="homeRepeat"></div><div id="homeTrending"></div><div id="homeNew"></div><div id="homeRadio"></div>`;
-  $("#heroPlay").onclick=async()=>{
-    if(last){playFromList(S.history.slice(0,20),0)}
-    else{const t=await Sources.saavn("trending hindi hits");playFromList(t,0)}
-  };
-  $("#heroShuffle").onclick=async()=>{set.shuffle=true;save();syncPlayUI();
-    const t=last?S.history:await Sources.saavn("top hindi songs");playFromList(t,Math.floor(Math.random()*Math.min(t.length,10)))};
+    <div id="homeRepeat"></div><div id="homeQuick"></div><div id="homeTrending"></div><div id="homeNew"></div><div id="homeRadio"></div>`;
+  $("#homeTune").onclick=()=>go("settings");
   view.querySelectorAll("[data-mood]").forEach(b=>b.onclick=()=>go("search",{q:b.dataset.mood}));
-  const repeat=topTracks(12);
+  // Bento deck: recent songs, else trending — big artwork cards like the Android FocusBentoHero
+  (async()=>{
+    let tracks=S.history.slice(0,10);
+    if(tracks.length<3){try{const d=await saavn("/playlists?id=47599074&limit=12");tracks=(d.songs||[]).map(saavnTrack)}catch(e){}}
+    if(!tracks.length)tracks=await Sources.saavn("top hindi songs").catch(()=>[]);
+    const id=registerList("deck",tracks);const deck=$("#homeDeck");if(!deck)return;
+    deck.innerHTML=tracks.map((t,i)=>{
+      const loaded=cur&&trackKey(cur)===trackKey(t);
+      return `<button class="deck-card ${loaded?"loaded":""}" data-play="${id}:${i}">
+        <img src="${esc(t.art||FALLBACK_ART)}" alt="" onerror="this.src='${FALLBACK_ART}'">
+        ${loaded?`<span class="deck-np"><span class="eq-bars"><i></i><i></i><i></i></span></span>`:""}
+        <span class="deck-meta"><strong>${esc(t.title)}</strong><small>${esc(t.artist)}</small></span>
+        <span class="deck-play">${ic(loaded&&curEl&&!curEl.paused?"pause":"play")}</span></button>`}).join("");
+  })();
+  const repeat=topTracks(5);
   if(repeat.length){const id=registerList("repeat",repeat);
-    $("#homeRepeat").innerHTML=`<h2>On repeat</h2><p class="sub">Your most-played favorites</p><div class="rows">${repeat.slice(0,5).map((t,i)=>rowHtml(t,i,id)).join("")}</div>`}
-  shelfSection($("#homeTrending"),"Trending now","What India is playing",async()=>{
+    $("#homeRepeat").innerHTML=`<h2>On repeat</h2><p class="sub">Your most-played favorites</p>
+      <div class="rows">${repeat.map((t,i)=>rowHtml(t,i,id).replace('<img','<span class="num">'+(i+1)+'</span><img')).join("")}</div>`}
+  shelfSection($("#homeQuick"),"Quick picks","For your vibe right now",()=>Sources.saavn("arijit singh hits"));
+  shelfSection($("#homeTrending"),"Trending in India","What India is playing",async()=>{
     try{const d=await saavn("/playlists?id=47599074&limit=20");const t=(d.songs||[]).map(saavnTrack);if(t.length)return t}catch(e){}
     return Sources.saavn("top hindi songs")});
-  shelfSection($("#homeNew"),"New & fresh","Latest releases and hits",()=>Sources.saavn("new hindi songs"));
+  shelfSection($("#homeNew"),"New releases","Latest releases and hits",()=>Sources.saavn("new hindi songs"));
   shelfSection($("#homeRadio"),"Live radio","Stations from Radio Browser",()=>Sources.radio("hindi"));
 }
 function renderExplore(){
-  view.innerHTML=`<p class="eyebrow">Explore</p><h1>Find your sound</h1>
-    <div class="mood-grid">${MOODS.map(m=>`<button class="mood" data-mood="${esc(m[1])}" style="background:linear-gradient(140deg,${m[2]},#14060f)">${m[0]}</button>`).join("")}</div>
+  view.innerHTML=`<h1>Explore</h1>
+    <div class="mood-grid">${MOODS.map(m=>`<button class="mood" data-mood="${esc(m[1])}"><i style="background:${m[2]}"></i>${m[0]}</button>`).join("")}</div>
     <div id="exCharts"></div><div id="exAudius"></div><div id="exArchive"></div><div id="exRadio"></div>`;
   view.querySelectorAll("[data-mood]").forEach(b=>b.onclick=()=>go("search",{q:b.dataset.mood}));
   shelfSection($("#exCharts"),"Top charts","Bollywood & Hindi hits",()=>Sources.saavn("top 50 hindi"));
@@ -476,9 +486,9 @@ function renderExplore(){
 let searchSeq=0;
 function renderSearch(){
   const q=viewState.q||"";
-  view.innerHTML=`<p class="eyebrow">Search</p><h1>Search music</h1>
+  view.innerHTML=`<h1>Search</h1>
     <form class="searchbar" id="searchForm"><input id="searchInput" placeholder="Songs, artists, albums, radio…" value="${esc(q)}" autocomplete="off">
-    <button type="button" id="voiceBtn" title="Voice search">🎙</button><button type="submit" title="Search">⌕</button></form>
+    <button type="button" id="voiceBtn" title="Voice search">${ic("mic")}</button><button type="submit" title="Search">${ic("search")}</button></form>
     <div class="chips" id="srcChips">
       <button class="chip active" data-src="all">All sources</button>
       ${set.sourceOrder.filter(k=>set.sources[k]).map(k=>`<button class="chip" data-src="${k}">${SOURCE_LABEL[k]}</button>`).join("")}
@@ -491,7 +501,7 @@ function renderSearch(){
     const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!SR){toast("Voice search isn't supported in this browser");return}
     const r=new SR();r.lang="hi-IN";r.onresult=e=>{input.value=e.results[0][0].transcript;doSearch(input.value,"all")};
-    r.onerror=()=>toast("Couldn't hear that — try again");r.start();toast("Listening… 🎙");
+    r.onerror=()=>toast("Couldn't hear that — try again");r.start();toast("Listening…");
   };
   $$("#srcChips .chip").forEach(c=>c.onclick=()=>{
     $$("#srcChips .chip").forEach(x=>x.classList.remove("active"));c.classList.add("active");
@@ -504,7 +514,7 @@ function renderSearch(){
 function searchHomeHtml(){
   const hist=S.searchHistory.slice(0,8);
   return `${hist.length?`<h2>Recent searches</h2><div class="chips">${hist.map(h=>`<button class="chip" data-hist="${esc(h)}">${esc(h)}</button>`).join("")}</div>`:""}
-    <h2>Browse moods</h2><div class="mood-grid">${MOODS.slice(0,8).map(m=>`<button class="mood" data-mood="${esc(m[1])}" style="background:linear-gradient(140deg,${m[2]},#14060f)">${m[0]}</button>`).join("")}</div>`;
+    <h2>Browse moods</h2><div class="mood-grid">${MOODS.slice(0,8).map(m=>`<button class="mood" data-mood="${esc(m[1])}"><i style="background:${m[2]}"></i>${m[0]}</button>`).join("")}</div>`;
 }
 function bindSearchHome(){
   view.querySelectorAll("[data-hist]").forEach(b=>b.onclick=()=>{$("#searchInput").value=b.dataset.hist;doSearch(b.dataset.hist,"all")});
@@ -528,7 +538,7 @@ async function doSearch(q,src){
   if(seq!==searchSeq||currentTab!=="search")return;
   let html="";
   const all=results.flatMap(r=>r.t);
-  if(!all.length&&!cat)html=empty("⌕","No results for “"+q+"” — try another spelling");
+  if(!all.length&&!cat)html=empty("♪","No results for “"+q+"” — try another spelling");
   if(cat){
     const[albums,artists,playlists]=cat;
     const catCard=(kind,x)=>`<button class="card" data-cat="${kind}:${esc(x.id)}" data-name="${esc(decodeHtml(x.name))}" data-art="${esc(bestImg(x.image))}">
@@ -545,16 +555,16 @@ async function doSearch(q,src){
     const id=registerList(uid(),t);
     html+=`<h2>${esc(SOURCE_LABEL[k]||(k==="subsonic"?"My server":"Jellyfin"))}</h2><div class="rows">${t.map((x,i)=>rowHtml(x,i,id)).join("")}</div>`;
   }
-  body.innerHTML=html||empty("⌕","No results for “"+q+"”");
+  body.innerHTML=html||empty("♪","No results for “"+q+"”");
   body.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{
     const[kind,id]=b.dataset.cat.split(":");go("detail",{kind,id,name:b.dataset.name,art:b.dataset.art})});
 }
 async function renderDetail(){
   const{kind,id,name,art}=viewState;
-  view.innerHTML=`<button class="btn ghost small" id="backBtn">← Back</button>
+  view.innerHTML=`<button class="btn ghost small" id="backBtn">Back</button>
     <div class="detail-head"><img src="${esc(art||FALLBACK_ART)}" onerror="this.src='${FALLBACK_ART}'" alt="">
     <div><p class="eyebrow">${esc(kind)}</p><h1>${esc(name)}</h1><p class="sub" id="detailSub">Loading…</p>
-    <button class="btn" id="detailPlay">▶ Play</button> <button class="btn ghost" id="detailShuffle">⇄ Shuffle</button></div></div>
+    <button class="btn" id="detailPlay">Play</button> <button class="btn ghost" id="detailShuffle">⇄ Shuffle</button></div></div>
     <div id="detailBody">${skel(6)}</div>`;
   $("#backBtn").onclick=()=>go("search",{q:viewState.q||""});
   let tracks=[];
@@ -565,7 +575,7 @@ async function renderDetail(){
   }catch(e){}
   const lid=registerList(uid(),tracks);
   $("#detailSub").textContent=tracks.length?tracks.length+" songs":"Couldn't load songs";
-  $("#detailBody").innerHTML=tracks.length?`<div class="rows">${tracks.map((t,i)=>rowHtml(t,i,lid)).join("")}</div>`:empty("𝄜","No songs found");
+  $("#detailBody").innerHTML=tracks.length?`<div class="rows">${tracks.map((t,i)=>rowHtml(t,i,lid)).join("")}</div>`:empty("♪","No songs found");
   $("#detailPlay").onclick=()=>tracks.length&&playFromList(tracks,0);
   $("#detailShuffle").onclick=()=>{set.shuffle=true;save();tracks.length&&playFromList(tracks,Math.floor(Math.random()*tracks.length))};
 }
@@ -577,21 +587,21 @@ function topTracks(n,since=0){
     .map(p=>S.history.find(h=>trackKey(h)===p.k)||{id:p.k.split(":").slice(1).join(":"),title:p.title,artist:p.artist,art:p.art,source:p.k.split(":")[0],dur:0});
 }
 function renderLibrary(){
-  view.innerHTML=`<p class="eyebrow">Library</p><h1>Your music</h1>
+  view.innerHTML=`<h1>Library</h1>
     <div class="lib-tiles">
-      <button class="tile" data-nav="collection" data-arg='{"kind":"liked"}'><span class="ticon">♥</span><strong>Liked songs</strong><small>${S.liked.length} songs</small></button>
-      <button class="tile" data-nav="collection" data-arg='{"kind":"history"}'><span class="ticon">◷</span><strong>History</strong><small>${S.history.length} played</small></button>
-      <button class="tile" data-nav="collection" data-arg='{"kind":"downloads"}'><span class="ticon">⬇</span><strong>Downloads</strong><small>Offline songs</small></button>
-      <button class="tile" id="deviceTile"><span class="ticon">📁</span><strong>On this device</strong><small>Play your own files</small></button>
-      <button class="tile" data-nav="stats"><span class="ticon">▦</span><strong>Your stats</strong><small>Wrapped, anytime</small></button>
-      <button class="tile" id="queuesTile"><span class="ticon">𝄜</span><strong>Queues</strong><small>${S.queues.length} of 10</small></button>
+      <button class="tile" data-nav="collection" data-arg='{"kind":"liked"}'><span class="ticon">${ic("heart")}</span><strong>Liked songs</strong><small>${S.liked.length} songs</small></button>
+      <button class="tile" data-nav="collection" data-arg='{"kind":"history"}'><span class="ticon">${ic("history")}</span><strong>History</strong><small>${S.history.length} played</small></button>
+      <button class="tile" data-nav="collection" data-arg='{"kind":"downloads"}'><span class="ticon">${ic("down")}</span><strong>Downloads</strong><small>Offline songs</small></button>
+      <button class="tile" id="deviceTile"><span class="ticon">${ic("folder")}</span><strong>On this device</strong><small>Play your own files</small></button>
+      <button class="tile" data-nav="stats"><span class="ticon">${ic("stats")}</span><strong>Your stats</strong><small>Wrapped, anytime</small></button>
+      <button class="tile" id="queuesTile"><span class="ticon">${ic("queue")}</span><strong>Queues</strong><small>${S.queues.length} of 10</small></button>
     </div>
     <h2>Playlists</h2><p class="sub">Made by you, saved in this browser</p>
-    <button class="btn ghost small" id="newPlaylist">＋ New playlist</button>
+    <button class="btn ghost small" id="newPlaylist">New playlist</button>
     <div class="rows" style="margin-top:10px">
     ${S.playlists.map((p,i)=>`<div class="row"><img src="${esc(p.tracks[0]?.art||FALLBACK_ART)}" onerror="this.src='${FALLBACK_ART}'" alt="">
       <button class="meta" data-pl-open="${i}" style="text-align:left;padding:0"><strong>${esc(p.name)}</strong><small>${p.tracks.length} songs</small></button>
-      <button class="dots" data-pl-menu="${i}">•••</button></div>`).join("")||empty("𝄜","No playlists yet — tap ＋ New playlist")}
+      <button class="dots" data-pl-menu="${i}">${ic("more")}</button></div>`).join("")||empty("♪","No playlists yet — tap New playlist")}
     </div>`;
   $("#newPlaylist").onclick=()=>{const name=prompt("Playlist name");if(name){S.playlists.push({id:uid(),name,tracks:[]});save();render()}};
   $("#deviceTile").onclick=()=>$("#filePicker").click();
@@ -600,7 +610,7 @@ function renderLibrary(){
   view.querySelectorAll("[data-pl-menu]").forEach(b=>b.onclick=()=>{
     const p=S.playlists[+b.dataset.plMenu];
     openSheet(`<h2>${esc(p.name)}</h2>
-      <button class="sheet-item" data-a="play">▶ Play</button>
+      <button class="sheet-item" data-a="play">Play</button>
       <button class="sheet-item" data-a="rename">✎ Rename</button>
       <button class="sheet-item" data-a="delete">🗑 Delete playlist</button>`);
     $("#sheetCard").onclick=e=>{const a=e.target.closest("[data-a]")?.dataset.a;if(!a)return;closeSheet();
@@ -613,7 +623,7 @@ function queuesSheet(){
   openSheet(`<h2>Queues</h2><p class="sub">Up to 10 named queues, each keeps its own songs and position.</p>
     ${S.queues.map(q=>`<button class="sheet-item" data-q="${q.id}">${q.id===S.activeQueue?"●":"○"} ${esc(q.name)} <small style="color:var(--muted)">${q.tracks.length} songs</small></button>`).join("")}
     <button class="sheet-item" data-q="new">＋ New queue</button>
-    <button class="sheet-item" data-q="savepl">𝄜 Save current queue as playlist</button>`);
+    <button class="sheet-item" data-q="savepl">Save current queue as playlist</button>`);
   $("#sheetCard").onclick=e=>{
     const id=e.target.closest("[data-q]")?.dataset.q;if(!id)return;
     if(id==="new"){if(S.queues.length>=10){toast("Maximum 10 queues");return}
@@ -630,15 +640,15 @@ async function renderCollection(){
   if(kind==="liked"){title="Liked songs";tracks=S.liked}
   if(kind==="history"){title="History";tracks=S.history}
   if(kind==="playlist"){const p=S.playlists[index];title=p?p.name:"Playlist";tracks=p?p.tracks:[]}
-  if(kind==="downloads"){title="Downloads";view.innerHTML=`<button class="btn ghost small" onclick="go('library')">← Library</button><h1>${title}</h1>${skel(4)}`;
+  if(kind==="downloads"){title="Downloads";view.innerHTML=`<button class="btn ghost small" onclick="go('library')">Library</button><h1>${title}</h1>${skel(4)}`;
     tracks=await downloadedTracks()}
   const id=registerList(uid(),tracks);
-  view.innerHTML=`<button class="btn ghost small" id="backLib">← Library</button>
+  view.innerHTML=`<button class="btn ghost small" id="backLib">Library</button>
     <div class="detail-head"><img src="${esc(tracks[0]?.art||FALLBACK_ART)}" onerror="this.src='${FALLBACK_ART}'" alt="">
     <div><h1>${esc(title)}</h1><p class="sub">${tracks.length} songs</p>
-    <button class="btn" id="colPlay">▶ Play</button> <button class="btn ghost" id="colShuffle">⇄ Shuffle</button></div></div>
+    <button class="btn" id="colPlay">Play</button> <button class="btn ghost" id="colShuffle">⇄ Shuffle</button></div></div>
     ${tracks.length?`<div class="rows">${tracks.map((t,i)=>rowHtml(t,i,id)).join("")}</div>`
-      :empty("𝄜",kind==="downloads"?"No downloads yet — use ⬇ on any song":"Nothing here yet")}`;
+      :empty("♪",kind==="downloads"?"No downloads yet — use ⬇ on any song":"Nothing here yet")}`;
   $("#backLib").onclick=()=>go("library");
   $("#colPlay").onclick=()=>tracks.length&&playFromList(tracks,0);
   $("#colShuffle").onclick=()=>{set.shuffle=true;save();tracks.length&&playFromList(tracks,Math.floor(Math.random()*tracks.length))};
@@ -657,8 +667,8 @@ function renderStats(){
   const hours=new Array(24).fill(0);plays.forEach(p=>hours[new Date(p.at).getHours()]++);
   const favHour=hours.indexOf(Math.max(...hours));
   const top=topTracks(10,since);const id=registerList(uid(),top);
-  view.innerHTML=`<button class="btn ghost small" id="backLib">← Library</button>
-    <p class="eyebrow">Your stats</p><h1>Wrapped, anytime</h1>
+  view.innerHTML=`<button class="btn ghost small" id="backLib">Library</button>
+    <h1>Your stats</h1><p class="sub">Wrapped, anytime</p>
     <div class="chips">${[["week","Week"],["month","Month"],["year","Year"],["all","All time"]].map(([k,l])=>
       `<button class="chip ${range===k?"active":""}" data-range="${k}">${l}</button>`).join("")}</div>
     <div class="stat-grid">
@@ -670,7 +680,7 @@ function renderStats(){
       <div class="stat"><b>${S.liked.length}</b><small>Liked songs</small></div>
     </div>
     <h2>Top songs</h2>
-    ${top.length?`<div class="rows">${top.map((t,i)=>rowHtml(t,i,id)).join("")}</div>`:empty("▦","Play some music and your stats will grow here")}`;
+    ${top.length?`<div class="rows">${top.map((t,i)=>rowHtml(t,i,id)).join("")}</div>`:empty("♪","Play some music and your stats will grow here")}`;
   $("#backLib").onclick=()=>go("library");
   view.querySelectorAll("[data-range]").forEach(b=>b.onclick=()=>{viewState.range=b.dataset.range;render()});
 }
@@ -718,7 +728,7 @@ function bindSoundControls(root){
     const k=b.dataset.switch;set[k]=!set[k];b.classList.toggle("on",set[k]);applySound();save()});
 }
 function renderSettings(){
-  view.innerHTML=`<p class="eyebrow">Settings</p><h1>Make it yours</h1>
+  view.innerHTML=`<h1>Settings</h1>
   <h2>Appearance</h2><div class="set-group">
     <div class="set-row"><div><strong>Theme</strong><small>Dark, Light, Pure black, Monochrome</small></div>
       <span class="chips" style="padding:0">${["dark","light","black","mono"].map(t=>`<button class="chip ${!set.preset&&set.theme===t?"active":""}" data-theme="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}</span></div>
@@ -775,8 +785,8 @@ function renderSettings(){
   </div>`;
   view.querySelectorAll("[data-theme]").forEach(b=>b.onclick=()=>{set.theme=b.dataset.theme;set.preset="";applyTheme();save();render()});
   view.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{set.preset=set.preset===b.dataset.preset?"":b.dataset.preset;applyTheme();save();render()});
-  view.querySelectorAll("[data-accent]").forEach(b=>b.onclick=()=>{set.accent=b.dataset.accent;set.preset="";applyTheme();save();render()});
-  $("#accentHex").oninput=e=>{set.accent=e.target.value;set.preset="";applyTheme();save()};
+  view.querySelectorAll("[data-accent]").forEach(b=>b.onclick=()=>{set.accent=b.dataset.accent;set.accentCustom=true;set.preset="";applyTheme();save();render()});
+  $("#accentHex").oninput=e=>{set.accent=e.target.value;set.accentCustom=true;set.preset="";applyTheme();save()};
   view.querySelectorAll("[data-artshape]").forEach(b=>b.onclick=()=>{set.artShape=b.dataset.artshape;save();render();updateNowPlaying()});
   view.querySelectorAll("[data-quality]").forEach(b=>b.onclick=()=>{set.quality=+b.dataset.quality;save();render();toast("Quality "+set.quality+" kbps")});
   view.querySelectorAll("[data-src-toggle]").forEach(b=>b.onclick=()=>{const k=b.dataset.srcToggle;set.sources[k]=!set.sources[k];b.classList.toggle("on",set.sources[k]);save()});
@@ -809,7 +819,7 @@ function updateNowPlaying(){
   $("#qualityBadge").textContent=cur.live?"LIVE":cur.source==="JioSaavn"?(Math.min(set.quality,320)+" kbps AAC"):cur.source;
   $("#artWrap").className=set.artShape==="square"?"":set.artShape;
   const bg=$("#bgArt");
-  if(cur.art){bg.style.backgroundImage=`url("${cur.art}")`;bg.classList.add("has-art")}
+  if(cur.art){bg.style.backgroundImage=`url("${cur.art}")`;bg.classList.add("has-art");dynamicAccent(cur.art)}
   document.title="▶ "+cur.title+" — UpZe Web";
   if("mediaSession"in navigator){
     navigator.mediaSession.metadata=new MediaMetadata({title:cur.title,artist:cur.artist,album:cur.album||"UpZe",
@@ -821,16 +831,39 @@ function updateNowPlaying(){
   }
   syncPlayUI();loadLyrics(cur);refreshPane();
 }
+
+/* Dynamic colour from artwork, like the Android app (dynamicColor on by default):
+   average the cover, soften it toward the periwinkle family, use as accent. */
+let dynFor="";
+function dynamicAccent(url){
+  if(set.accentCustom||set.preset||set.theme==="light"||dynFor===url)return;dynFor=url;
+  const img=new Image();img.crossOrigin="anonymous";
+  img.onload=()=>{try{
+    const c=document.createElement("canvas");c.width=c.height=24;
+    const x=c.getContext("2d");x.drawImage(img,0,0,24,24);
+    const d=x.getImageData(0,0,24,24).data;let r=0,g=0,b=0,n=0;
+    for(let i=0;i<d.length;i+=4){const mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]);
+      if(mx<40||mx>245)continue;const w=1+(mx-mn)/128;r+=d[i]*w;g+=d[i+1]*w;b+=d[i+2]*w;n+=w}
+    if(!n)return;r/=n;g/=n;b/=n;
+    // soften: lift toward pastel so it reads on graphite, keep hue
+    const lift=v=>Math.round(v+(255-v)*0.45);
+    const hex="#"+[lift(r),lift(g),lift(b)].map(v=>v.toString(16).padStart(2,"0")).join("");
+    document.documentElement.style.setProperty("--accent",hex);
+    document.documentElement.style.setProperty("--accent2",hex);
+  }catch(e){}};
+  img.src=url;
+}
 function syncPlayUI(){
   const playing=curEl&&!curEl.paused;
-  $("#miniPlay").textContent=playing?"⏸":"▶";
-  $("#btnPlay").textContent=playing?"⏸":"▶";
+  $("#miniPlay").innerHTML=ic(playing?"pause":"play");
+  $("#btnPlay").innerHTML=ic(playing?"pause":"play");
+  $("#btnPlay").classList.toggle("playing",!!playing);
   $("#artWrap").classList.toggle("paused",!playing);
   const like=cur&&isLiked(cur);
-  $("#miniLike").textContent=like?"♥":"♡";$("#playerLike").textContent=like?"♥":"♡";
+  $("#playerLike").classList.toggle("liked",!!like);
   $("#btnShuffle").classList.toggle("on",set.shuffle);
   $("#btnRepeat").classList.toggle("on",set.repeat>0);
-  $("#btnRepeat").textContent=set.repeat===2?"↻¹":"↻";
+  $("#btnRepeat").style.opacity=set.repeat===2?"1":"";$("#btnRepeat").title=set.repeat===2?"Repeat one":"Repeat";
   if(!playing&&cur)document.title=cur.title+" — UpZe Web";
 }
 function openPlayer(){if(cur)$("#playerSheet").classList.remove("hidden")}
@@ -843,7 +876,7 @@ function refreshPane(){
   if(pane==="queue")el.innerHTML=queueHtml();
   if(pane==="related"){el.innerHTML=skel(4);relatedTracks(cur).then(list=>{
     if(pane!=="related")return;const id=registerList(uid(),list);
-    el.innerHTML=list.length?`<div class="rows">${list.map((t,i)=>rowHtml(t,i,id)).join("")}</div>`:empty("◎","No related songs found")})}
+    el.innerHTML=list.length?`<div class="rows">${list.map((t,i)=>rowHtml(t,i,id)).join("")}</div>`:empty("♪","No related songs found")})}
   if(pane==="sleep")el.innerHTML=`<div class="chips">${[5,10,15,30,45,60].map(m=>`<button class="chip" data-sleep="${m}">${m} min</button>`).join("")}
     <button class="chip" data-sleep="0">Off</button></div><p class="sub">Music fades and stops when the timer ends.</p>`;
   if(pane==="sound")el.innerHTML=eqHtml();
@@ -856,9 +889,9 @@ function queueHtml(){
     <button class="btn ghost small" id="queueClear">Clear</button></span></div>
     <div class="rows">${q.tracks.map((t,i)=>`<div class="row ${i===q.index?"playing":""}">
       <img src="${esc(t.art||FALLBACK_ART)}" onerror="this.src='${FALLBACK_ART}'" alt="">
-      <button class="meta" data-qjump="${i}" style="text-align:left;padding:0"><strong>${i===q.index?"▶ ":""}${esc(t.title)}</strong><small>${esc(t.artist)}</small></button>
-      <button class="dots" data-qup="${i}" aria-label="Move up">↑</button>
-      <button class="dots" data-qdel="${i}" aria-label="Remove">✕</button></div>`).join("")||empty("𝄜","Queue is empty")}</div>`;
+      <button class="meta" data-qjump="${i}" style="text-align:left;padding:0"><strong>${esc(t.title)}</strong><small>${esc(t.artist)}</small></button>
+      <button class="dots" data-qup="${i}" aria-label="Move up">${ic("expand")}</button>
+      <button class="dots" data-qdel="${i}" aria-label="Remove">${ic("close")}</button></div>`).join("")||empty("♪","Queue is empty")}</div>`;
 }
 function bindPane(el){
   el.querySelectorAll("[data-sleep]").forEach(b=>b.onclick=()=>{
@@ -916,7 +949,7 @@ function lyricsHtml(){
     return tools+lyricLines.map((l,i)=>`<div class="lyric-line" data-t="${l.t}" data-li="${i}">${esc(l.text)||"♪"}</div>`).join("");
   }
   if(lyricPlain)return tools+lyricPlain.split("\n").map(l=>`<div class="lyric-line" style="cursor:default">${esc(l)||"&nbsp;"}</div>`).join("");
-  return tools+empty("𝄜","No lyrics found for this song");
+  return tools+empty("♪","No lyrics found for this song");
 }
 let lastLyricIdx=-1;
 function paintLyrics(t){
@@ -936,7 +969,7 @@ function paintLyrics(t){
     requestAnimationFrame(frame);
     if($("#playerSheet").classList.contains("hidden"))return;
     ctx.clearRect(0,0,canvas.width,canvas.height);
-    const accent=getComputedStyle(document.documentElement).getPropertyValue("--accent")||"#ffb3c1";
+    const accent=getComputedStyle(document.documentElement).getPropertyValue("--accent")||"#b9c3ff";
     ctx.fillStyle=accent;
     const bars=48,w=canvas.width/bars;
     let data=null;
@@ -953,24 +986,18 @@ function paintLyrics(t){
 /* ---------- wiring ---------- */
 $$(".dock-btn").forEach(b=>b.onclick=()=>go(b.dataset.tab));
 $("#dockSearch").onclick=()=>go("search",{});
-$("#topAvatar").onclick=()=>go("settings");
-$("#topStats").onclick=()=>go("stats");
-$("#topShuffle").onclick=async()=>{set.shuffle=true;save();
-  const t=S.history.length?S.history:await Sources.saavn("top hindi songs");
-  playFromList(t,Math.floor(Math.random()*Math.min(t.length,10)),true)};
 $("#miniMain").onclick=openPlayer;
 $("#miniPlay").onclick=togglePlay;
 $("#miniNext").onclick=()=>next();
-$("#miniLike").onclick=()=>cur&&toggleLike(cur);
 $("#playerClose").onclick=closePlayer;
 $("#playerMenu").onclick=()=>cur&&trackMenu(cur);
 $("#btnPlay").onclick=togglePlay;
 $("#btnNext").onclick=()=>next();
 $("#btnPrev").onclick=prev;
 $("#playerLike").onclick=()=>cur&&toggleLike(cur);
-$("#btnShuffle").onclick=()=>{set.shuffle=!set.shuffle;save();syncPlayUI();toast("Shuffle "+(set.shuffle?"on ⇄":"off"))};
+$("#btnShuffle").onclick=()=>{set.shuffle=!set.shuffle;save();syncPlayUI();toast("Shuffle "+(set.shuffle?"on":"off"))};
 $("#btnRepeat").onclick=()=>{set.repeat=(set.repeat+1)%3;save();syncPlayUI();
-  toast(["Repeat off","Repeat all ↻","Repeat one ↻¹"][set.repeat])};
+  toast(["Repeat off","Repeat all","Repeat one"][set.repeat])};
 $$(".player-chips button").forEach(b=>b.onclick=()=>{
   pane=pane===b.dataset.pane?"":b.dataset.pane;lastLyricIdx=-1;refreshPane()});
 $("#lyricsPeek").onclick=()=>{pane="lyrics";refreshPane()};
