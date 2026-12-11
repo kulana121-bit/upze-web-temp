@@ -1,4 +1,4 @@
-const CACHE = "upze-web-v5";
+const CACHE = "upze-web-v6";
 const SHELL = ["./", "index.html", "styles.css", "app.js", "icon.png", "manifest.webmanifest"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
