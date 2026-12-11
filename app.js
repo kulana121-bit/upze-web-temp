@@ -1054,5 +1054,10 @@ $("#vol").value=Math.round(set.volume*100);
 $("#vol").style.setProperty("--fill",set.volume*100+"%");
 go("home");
 if("serviceWorker"in navigator&&location.protocol.startsWith("http")){
-  navigator.serviceWorker.register("sw.js").catch(()=>{});
+  navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{});
+  let swReloaded=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{
+    if(swReloaded||sessionStorage.getItem("upze-sw-reloaded"))return;
+    swReloaded=true;sessionStorage.setItem("upze-sw-reloaded","1");location.reload();
+  });
 }
