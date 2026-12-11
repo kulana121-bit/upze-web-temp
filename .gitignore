@@ -1,0 +1,4 @@
+node_modules/
+shots/
+_p-*.html
+.DS_Store
