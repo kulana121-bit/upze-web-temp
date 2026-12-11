@@ -130,7 +130,7 @@ const SOURCE_LABEL={saavn:"JioSaavn",youtube:"YouTube",audius:"Audius",archive:"
 async function resolveTrack(t){
   if(t.url)return t;
   if(t.ytId){
-    for(const base of YT_INSTANCES){
+    for(let attempt=0;attempt<3;attempt++)for(const base of YT_INSTANCES){
       try{const d=await fetchJson(base+"/api/v1/videos/"+t.ytId);
         const audio=(d.adaptiveFormats||[]).filter(f=>String(f.type).startsWith("audio")&&f.url)
           .sort((a,b)=>(+b.bitrate||0)-(+a.bitrate||0));
