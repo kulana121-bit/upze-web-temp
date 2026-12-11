@@ -173,6 +173,12 @@ function render() {
     ${isRoot && route.name === 'settings' ? '' : isRoot ? `<div class="avatar">${avatarLetter()}</div>` : ''}
   `;
 
+  // rail source status (shell is built once, so refresh it here)
+  const railStatus = $('#rail-status');
+  if (railStatus) railStatus.textContent = railText();
+  const railDotEl = $('#rail-dot');
+  if (railDotEl) railDotEl.className = 'status-dot ' + railDot();
+
   // tab highlight
   $$('[data-pill]').forEach((b) => b.classList.toggle('active', b.dataset.pill === Nav.tab));
   $$('[data-rail]').forEach((b) => b.classList.toggle('active', b.dataset.rail === Nav.tab));
