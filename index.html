@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UpZe Web — Music Player</title>
+<meta name="description" content="UpZe on the web: stream, search, lyrics, EQ, playlists, radio and your own files. No ads. No account.">
+<meta name="theme-color" content="#12060d">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="bgArt" aria-hidden="true"></div>
+<div id="app">
+  <header id="topbar">
+    <div class="brand"><img src="icon.svg" alt="" width="34" height="34"><div><strong>UpZe</strong><span>Web</span></div></div>
+    <div class="top-actions">
+      <button class="icon-btn" id="topShuffle" title="Shuffle play" aria-label="Shuffle play">⇄</button>
+      <button class="icon-btn" id="topStats" title="Your stats" aria-label="Your stats">▦</button>
+      <button class="avatar" id="topAvatar" title="Settings" aria-label="Settings">R</button>
+    </div>
+  </header>
+
+  <main id="view" tabindex="-1"></main>
+
+  <section id="miniPlayer" class="hidden" aria-label="Mini player">
+    <div id="miniProgress"><i></i></div>
+    <button id="miniMain">
+      <img id="miniArt" alt="">
+      <span class="mini-meta"><strong id="miniTitle">—</strong><small id="miniArtist">—</small></span>
+    </button>
+    <button class="icon-btn" id="miniLike" aria-label="Like">♡</button>
+    <button class="icon-btn big" id="miniPlay" aria-label="Play or pause">▶</button>
+    <button class="icon-btn big" id="miniNext" aria-label="Next">⏭</button>
+  </section>
+
+  <nav id="dock" aria-label="Main">
+    <div class="dock-pill">
+      <button data-tab="home" class="dock-btn active"><span>⌂</span>Home</button>
+      <button data-tab="explore" class="dock-btn"><span>◎</span>Explore</button>
+      <button data-tab="library" class="dock-btn"><span>𝄜</span>Library</button>
+      <button data-tab="settings" class="dock-btn"><span>⚙</span>Settings</button>
+    </div>
+    <button id="dockSearch" aria-label="Search">⌕</button>
+  </nav>
+</div>
+
+<section id="playerSheet" class="hidden" aria-label="Now playing">
+  <div class="player-scroll">
+    <div class="player-top">
+      <button class="icon-btn glass" id="playerClose" aria-label="Close player">⌄</button>
+      <div class="player-top-mid"><small>NOW PLAYING</small><strong id="playerSource">UpZe</strong></div>
+      <button class="icon-btn glass" id="playerMenu" aria-label="More options">•••</button>
+    </div>
+    <div id="artWrap"><img id="playerArt" alt=""><div id="vinylHole"></div><canvas id="visualizer" width="640" height="120"></canvas></div>
+    <div class="player-card">
+      <div class="player-title-row">
+        <div><h1 id="playerTitle">—</h1><p id="playerArtist">—</p></div>
+        <button class="icon-btn" id="playerLike" aria-label="Like">♡</button>
+      </div>
+      <div class="player-badges"><span id="qualityBadge" class="badge">—</span><button id="lyricsPeek" class="badge btn-badge">𝄜 Lyrics · View</button><span id="sleepBadge" class="badge hidden"></span></div>
+      <div class="seek-row"><span id="timeNow">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek"><span id="timeTotal">0:00</span></div>
+      <div class="controls">
+        <button class="icon-btn" id="btnShuffle" aria-label="Shuffle">⇄</button>
+        <button class="icon-btn big" id="btnPrev" aria-label="Previous">⏮</button>
+        <button id="btnPlay" aria-label="Play or pause">▶</button>
+        <button class="icon-btn big" id="btnNext" aria-label="Next">⏭</button>
+        <button class="icon-btn" id="btnRepeat" aria-label="Repeat">↻</button>
+      </div>
+      <div class="player-chips">
+        <button data-pane="lyrics">Lyrics</button>
+        <button data-pane="queue">Up next</button>
+        <button data-pane="related">Related</button>
+        <button data-pane="sleep">Sleep</button>
+        <button data-pane="sound">Sound</button>
+      </div>
+      <div id="playerPane"></div>
+      <div class="player-tools">
+        <label>Speed <select id="speedSel"><option>0.5</option><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>1.75</option><option>2</option></select></label>
+        <label class="vol">Volume <input type="range" id="vol" min="0" max="100" value="90"></label>
+        <button id="btnDownload" class="tool-btn">⬇ Download</button>
+        <button id="btnShare" class="tool-btn">↗ Share</button>
+        <button id="btnAddPlaylist" class="tool-btn">＋ Playlist</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="sheet" class="hidden" role="dialog" aria-modal="true"><div id="sheetCard"></div></div>
+<div id="toast" class="hidden" role="status"></div>
+<input type="file" id="filePicker" accept="audio/*,video/mp4,.mp3,.m4a,.flac,.wav,.ogg,.opus" multiple hidden>
+<input type="file" id="importPicker" accept="application/json,.json" hidden>
+
+<script src="app.js"></script>
+</body>
+</html>
