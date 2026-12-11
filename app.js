@@ -23,8 +23,8 @@ const defaults={
     quality:320,crossfade:0,autoplay:true,shuffle:false,repeat:0,speed:1,volume:.9,
     artShape:"square",motionLyrics:false,lyricOffset:0,reduceMotion:false,
     eqOn:true,eqBands:[0,0,0,0,0,0,0,0,0,0],preamp:0,bass:0,widener:0,spatial:0,limiter:true,eqPreset:"Flat",
-    sources:{saavn:true,audius:true,archive:true,radio:true,hearthis:true,itunes:true,jamendo:false},
-    sourceOrder:["saavn","audius","archive","radio","hearthis","itunes","jamendo"],
+    sources:{saavn:true,youtube:true,audius:true,archive:true,radio:true,hearthis:true,itunes:true,jamendo:false},
+    sourceOrder:["saavn","youtube","audius","archive","radio","hearthis","itunes","jamendo"],
     jamendoId:"",subsonic:{url:"",user:"",pass:""},jellyfin:{url:"",userId:"",apiKey:""}}
 };
 let S;
@@ -36,6 +36,7 @@ let saveTimer;
 function save(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}},150)}
 const set=S.settings;
 if(set.accent==="#ffb3c1")set.accent="#b9c3ff"; // old web default -> Android Ms.Accent
+if(!set.sourceOrder.includes("youtube")){set.sourceOrder.splice(1,0,"youtube");set.sources.youtube=true}
 const queue=()=>S.queues.find(q=>q.id===S.activeQueue)||S.queues[0];
 const trackKey=t=>t.source+":"+t.id;
 const isLiked=t=>S.liked.some(x=>trackKey(x)===trackKey(t));
@@ -93,6 +94,16 @@ function pickQuality(urls){
 }
 const Sources={
   async saavn(q){const d=await saavn("/search/songs?query="+encodeURIComponent(q)+"&limit=20");return(d.results||[]).map(saavnTrack)},
+  async youtube(q){
+    for(const base of YT_INSTANCES){
+      try{const d=await fetchJson(base+"/api/v1/search?q="+encodeURIComponent(q+" song")+"&type=video");
+        const v=(Array.isArray(d)?d:[]).filter(x=>x.videoId&&x.lengthSeconds>40&&x.lengthSeconds<1200);
+        if(v.length)return v.slice(0,15).map(x=>({id:x.videoId,title:decodeHtml(x.title),artist:decodeHtml(x.author||"YouTube"),
+          album:"YouTube",art:"https://i.ytimg.com/vi/"+x.videoId+"/hqdefault.jpg",dur:x.lengthSeconds||0,
+          source:"YouTube",ytId:x.videoId,cors:false}));
+      }catch(e){}
+    }
+    return[]},
   async audius(q){const d=await fetchJson("https://api.audius.co/v1/tracks/search?query="+encodeURIComponent(q)+"&app_name=UpZeWeb");
     return(d.data||[]).map(t=>({id:t.id,title:t.title,artist:t.user?.name||"Audius",album:t.genre||"",art:t.artwork?.["480x480"]||t.artwork?.["150x150"]||"",dur:t.duration||0,source:"Audius",url:"https://api.audius.co/v1/tracks/"+t.id+"/stream?app_name=UpZeWeb",cors:true}))},
   async archive(q){const u="https://archive.org/advancedsearch.php?q="+encodeURIComponent("("+q+") AND mediatype:audio")+"&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=downloads&rows=15&sort[]=downloads+desc&output=json";
@@ -114,9 +125,21 @@ const Sources={
     const base=c.url.replace(/\/$/,"");const d=await fetchJson(base+"/Items?searchTerm="+encodeURIComponent(q)+"&IncludeItemTypes=Audio&Recursive=true&Limit=15&api_key="+encodeURIComponent(c.apiKey));
     return(d.Items||[]).map(s=>({id:s.Id,title:s.Name,artist:(s.Artists||[]).join(", "),album:s.Album||"",art:base+"/Items/"+s.Id+"/Images/Primary?api_key="+encodeURIComponent(c.apiKey),dur:Math.round((s.RunTimeTicks||0)/1e7),source:"Jellyfin",url:base+"/Audio/"+s.Id+"/stream?static=true&api_key="+encodeURIComponent(c.apiKey),cors:false}))}
 };
-const SOURCE_LABEL={saavn:"JioSaavn",audius:"Audius",archive:"Internet Archive",radio:"Live Radio",hearthis:"hearthis.at",itunes:"iTunes Preview",jamendo:"Jamendo"};
+const YT_INSTANCES=["https://yt.chocolatemoo53.com"];
+const SOURCE_LABEL={saavn:"JioSaavn",youtube:"YouTube",audius:"Audius",archive:"Internet Archive",radio:"Live Radio",hearthis:"hearthis.at",itunes:"iTunes Preview",jamendo:"Jamendo"};
 async function resolveTrack(t){
   if(t.url)return t;
+  if(t.ytId){
+    for(const base of YT_INSTANCES){
+      try{const d=await fetchJson(base+"/api/v1/videos/"+t.ytId);
+        const audio=(d.adaptiveFormats||[]).filter(f=>String(f.type).startsWith("audio")&&f.url)
+          .sort((a,b)=>(+b.bitrate||0)-(+a.bitrate||0));
+        const pick=audio.find(f=>String(f.itag)==="140")||audio[0];
+        if(pick){t.url=pick.url;return t}
+      }catch(e){}
+    }
+    throw new Error("YouTube stream unavailable right now — try JioSaavn");
+  }
   if(t.archiveId){
     const d=await fetchJson("https://archive.org/metadata/"+t.archiveId);
     const files=(d.files||[]).filter(f=>/\.(mp3|ogg|m4a|flac)$/i.test(f.name)).sort((a,b)=>(/mp3$/i.test(b.name)?1:0)-(/mp3$/i.test(a.name)?1:0));
@@ -751,7 +774,7 @@ function renderSettings(){
   </div>
   <h2>Sound engine</h2>${eqHtml()}
   <h2>Sources</h2><div class="set-group" id="sourceRows">
-    ${set.sourceOrder.map((k,i)=>`<div class="set-row"><div><strong>${SOURCE_LABEL[k]}</strong><small>${k==="saavn"?"Full catalogue, up to 320 kbps":k==="itunes"?"30-second previews only":k==="jamendo"?"Needs your free client_id below":"Official / open catalogue"}</small></div>
+    ${set.sourceOrder.map((k,i)=>`<div class="set-row"><div><strong>${SOURCE_LABEL[k]}</strong><small>${k==="saavn"?"Full catalogue, up to 320 kbps":k==="youtube"?"Songs via Invidious — EQ/download not available on YT streams":k==="itunes"?"30-second previews only":k==="jamendo"?"Needs your free client_id below":"Official / open catalogue"}</small></div>
       <span style="display:flex;gap:6px;align-items:center">
       <button class="icon-btn" data-src-up="${i}" aria-label="Move up">↑</button>
       <button class="switch ${set.sources[k]?"on":""}" data-src-toggle="${k}" aria-label="${SOURCE_LABEL[k]}"></button></span></div>`).join("")}
@@ -816,7 +839,7 @@ function updateNowPlaying(){
   $("#playerArt").src=cur.art||FALLBACK_ART;$("#playerTitle").textContent=cur.title;
   $("#playerArtist").textContent=cur.artist+(cur.album?" · "+cur.album:"");
   $("#playerSource").textContent=cur.source;
-  $("#qualityBadge").textContent=cur.live?"LIVE":cur.source==="JioSaavn"?(Math.min(set.quality,320)+" kbps AAC"):cur.source;
+  $("#qualityBadge").textContent=cur.live?"LIVE":cur.source==="JioSaavn"?(Math.min(set.quality,320)+" kbps AAC"):cur.source==="YouTube"?"YouTube audio":cur.source;
   $("#artWrap").className=set.artShape==="square"?"":set.artShape;
   const bg=$("#bgArt");
   if(cur.art){bg.style.backgroundImage=`url("${cur.art}")`;bg.classList.add("has-art");dynamicAccent(cur.art)}
