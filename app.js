@@ -455,7 +455,9 @@ function renderHome(){
   const repeat=topTracks(12);
   if(repeat.length){const id=registerList("repeat",repeat);
     $("#homeRepeat").innerHTML=`<h2>On repeat</h2><p class="sub">Your most-played favorites</p><div class="rows">${repeat.slice(0,5).map((t,i)=>rowHtml(t,i,id)).join("")}</div>`}
-  shelfSection($("#homeTrending"),"Trending now","What India is playing",()=>Sources.saavn("trending hindi songs 2026"));
+  shelfSection($("#homeTrending"),"Trending now","What India is playing",async()=>{
+    try{const d=await saavn("/playlists?id=47599074&limit=20");const t=(d.songs||[]).map(saavnTrack);if(t.length)return t}catch(e){}
+    return Sources.saavn("top hindi songs")});
   shelfSection($("#homeNew"),"New & fresh","Latest releases and hits",()=>Sources.saavn("new hindi songs"));
   shelfSection($("#homeRadio"),"Live radio","Stations from Radio Browser",()=>Sources.radio("hindi"));
 }
@@ -532,7 +534,9 @@ async function doSearch(q,src){
     const catCard=(kind,x)=>`<button class="card" data-cat="${kind}:${esc(x.id)}" data-name="${esc(decodeHtml(x.name))}" data-art="${esc(bestImg(x.image))}">
       <img src="${esc(bestImg(x.image)||FALLBACK_ART)}" alt="" loading="lazy" onerror="this.src='${FALLBACK_ART}'">
       <strong>${esc(decodeHtml(x.name))}</strong><small>${kind}${x.year?" · "+x.year:""}</small></button>`;
-    if(artists.results?.length)html+=`<h2>Artists</h2><div class="shelf">${artists.results.map(x=>catCard("artist",x)).join("")}</div>`;
+    const qWords=q.toLowerCase().split(/\s+/).filter(w=>w.length>2);
+    artists.results=(artists.results||[]).filter(x=>qWords.some(w=>decodeHtml(x.name).toLowerCase().includes(w)));
+    if(artists.results.length)html+=`<h2>Artists</h2><div class="shelf">${artists.results.map(x=>catCard("artist",x)).join("")}</div>`;
     if(albums.results?.length)html+=`<h2>Albums</h2><div class="shelf">${albums.results.map(x=>catCard("album",x)).join("")}</div>`;
     if(playlists.results?.length)html+=`<h2>Playlists</h2><div class="shelf">${playlists.results.map(x=>catCard("playlist",x)).join("")}</div>`;
   }
