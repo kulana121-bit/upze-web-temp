@@ -115,7 +115,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .player-top{display:flex;justify-content:space-between;align-items:center}
 .player-top-mid{text-align:center}
 .player-top-mid small{display:block;color:var(--muted);letter-spacing:2.5px;font-size:11px}
-#artWrap{position:relative;margin:26px auto 8px;width:min(480px,88vw);aspect-ratio:1}
+#artWrap{position:relative;margin:20px auto 8px;width:min(480px,88vw,50vh);aspect-ratio:1}
 #playerArt{width:100%;height:100%;object-fit:cover;border-radius:calc(30px*var(--corner));box-shadow:var(--shadow)}
 #artWrap.circle #playerArt{border-radius:50%}
 #artWrap.vinyl #playerArt{border-radius:50%;animation:spin 14s linear infinite}
